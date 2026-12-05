@@ -10,7 +10,9 @@ from jobagg.hours import detect_hours
 from jobagg.models import Job
 from jobagg.salary import parse_salary
 from jobagg.seniority import detect_seniority
-from jobagg.tech import match_technologies
+from jobagg.description import job_stack_text
+from jobagg.marketplace import apply_source_type
+from jobagg.tech import match_candidate_stack, match_technologies_in_role_text
 
 
 def enrich_job(job: Job, config: dict[str, Any] | None = None, restriction_list: list[str] | None = None) -> Job:
@@ -67,13 +69,20 @@ def enrich_job(job: Job, config: dict[str, Any] | None = None, restriction_list:
         body_text, job.employment_type
     )
 
-    stacks, cat, _w = match_technologies(body_text, config)
+    stacks, cat, _w = match_technologies_in_role_text(job, config)
     if stacks:
         job.stack = stacks
     if cat:
         job.tech_category = cat
+    overlap = match_candidate_stack(
+        f"{job.title or ''} {job.key_requirements or ''} {job.responsibilities or ''}".strip() or body_text,
+        config,
+    )
+    if overlap:
+        job.stack = list(dict.fromkeys(job.stack + overlap))
 
     if job.work_permit_required is None and geo_class == "us_only":
         job.work_permit_required = True
 
+    apply_source_type(job, config)
     return job

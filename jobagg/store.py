@@ -49,6 +49,7 @@ CREATE TABLE IF NOT EXISTS jobs (
     sources_json TEXT,
     source_ids_json TEXT,
     expiry_date TEXT,
+    source_type TEXT DEFAULT 'job_board',
     first_seen_at TEXT NOT NULL,
     updated_at TEXT NOT NULL
 );
@@ -71,6 +72,15 @@ class JobStore:
         self.conn = sqlite3.connect(self.path)
         self.conn.row_factory = sqlite3.Row
         self.conn.executescript(SCHEMA)
+        self._migrate_schema()
+
+    def _migrate_schema(self) -> None:
+        cols = {row[1] for row in self.conn.execute("PRAGMA table_info(jobs)")}
+        if "source_type" not in cols:
+            self.conn.execute(
+                "ALTER TABLE jobs ADD COLUMN source_type TEXT DEFAULT 'job_board'"
+            )
+            self.conn.commit()
 
     def close(self) -> None:
         self.conn.close()
@@ -105,9 +115,9 @@ class JobStore:
                 english_requirement, work_permit_required, contractor_possible,
                 responsibilities, key_requirements, description_text, fit_reason,
                 score, score_bucket, last_checked_at, is_live, sources_json, source_ids_json,
-                expiry_date, first_seen_at, updated_at
+                expiry_date, source_type, first_seen_at, updated_at
             ) VALUES (
-                ?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?
+                ?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?
             )
             ON CONFLICT(dedup_key) DO UPDATE SET
                 company=excluded.company,
@@ -144,6 +154,7 @@ class JobStore:
                 sources_json=excluded.sources_json,
                 source_ids_json=excluded.source_ids_json,
                 expiry_date=excluded.expiry_date,
+                source_type=excluded.source_type,
                 updated_at=excluded.updated_at
             """,
             (
@@ -182,6 +193,7 @@ class JobStore:
                 json.dumps(sources),
                 json.dumps(sids),
                 job.expiry_date,
+                job.source_type or "job_board",
                 first_seen,
                 now,
             ),
@@ -242,6 +254,7 @@ class JobStore:
             sources=json.loads(row["sources_json"] or "[]"),
             source_ids=json.loads(row["source_ids_json"] or "{}"),
             expiry_date=row["expiry_date"],
+            source_type=row["source_type"] if "source_type" in row.keys() else "job_board",
         )
 
     def update_liveness(self, dedup_key_val: str, is_live: bool, checked_at: str) -> None:

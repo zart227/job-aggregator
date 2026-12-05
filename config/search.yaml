@@ -36,6 +36,90 @@ digest:
 storage:
   sqlite_path: data/jobs.db
 
+# Software-dev role gate (title + requirements; not company boilerplate alone)
+role_filter:
+  no_stack_overlap_score_cap: 40
+  low_weight_gate_categories:
+    - other_backend
+  include_title_patterns:
+    - developer
+    - engineer
+    - programmer
+    - разработчик
+    - программист
+    - backend
+    - back-end
+    - frontend
+    - front-end
+    - fullstack|full.stack
+    - full stack
+    - software
+    - web developer
+    - sde\b
+    - devops
+    - "\bapi\b"
+    - integration developer
+    - ai integration
+    - llm engineer
+    - automation engineer
+  exclude_title_patterns:
+    - product manager
+    - project manager
+    - program manager
+    - "\bpm\b"
+    - tutor
+    - teacher
+    - instructor
+    - talent partner
+    - recruiter
+    - recruiting
+    - "\bhr\b"
+    - sales
+    - field sales
+    - underwriter
+    - customer support
+    - technical support
+    - support engineer
+    - support specialist
+    - voice actor
+    - voice actress
+    - data annotation
+    - annotator
+    - systems administrator
+    - cloud administrator
+    - sysadmin
+    - qa engineer
+    - automation qa
+    - quality assurance
+    - test engineer
+    - тестирован
+    - тестировщик
+    - инженер по тестированию
+    - designer
+    - ux designer
+    - ui designer
+    - marketing
+    - copywriter
+    - business consultant
+    - people analytics
+    - analytics specialist
+    - member services
+    - care specialist
+    - interviewer(?!.*engineer)
+
+profile_stack_keywords:
+  - php
+  - laravel
+  - vue\\.js|vuejs|\\bvue\\b
+  - django
+  - fastapi
+  - python
+  - react
+  - node\\.js|nodejs
+  - nestjs
+  - typescript
+  - langchain|langgraph|\\brag\\b|\\bllm\\b|openai|anthropic
+
 technology_categories:
   php:
     enabled: true
@@ -166,7 +250,34 @@ employment_types:
     enabled: true
     weight: 0.85
 
+talent_marketplaces:
+  enabled: true
+  company_names:
+    - Lemon.io
+    - Proxify
+    - Toptal
+    - Arc.dev
+    - Turing
+    - Andela
+    - Crossover
+    - Gun.io
+  domains:
+    - lemon.io
+    - proxify.io
+    - toptal.com
+    - arc.dev
+    - turing.com
+    - andela.com
+    - crossover.com
+    - gun.io
+  url_patterns:
+    - proxify
+    - lemon\\.io
+    - toptal
+    - "arc\\.dev"
+
 seniority_levels:
+  senior_score_cap: 60
   target:
     - middle
     - middle+

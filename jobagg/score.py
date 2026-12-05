@@ -5,7 +5,15 @@ from typing import Any
 from jobagg.config import load_config
 from jobagg.exclusions import requires_security_clearance
 from jobagg.models import Job
+from jobagg.description import job_stack_text
+from jobagg.role_relevance import is_software_dev_role
 from jobagg.seniority import detect_seniority
+from jobagg.tech import (
+    low_weight_categories,
+    match_all_categories,
+    match_candidate_stack,
+    match_technologies_in_role_text,
+)
 
 BUCKETS = [
     (85, "excellent"),
@@ -45,18 +53,43 @@ def score_job(job: Job, config: dict[str, Any] | None = None) -> Job:
         job.fit_reason = "excluded:security_clearance"
         return job
 
-    # Technology 30
+    dev_ok, dev_reason = is_software_dev_role(job, config)
+    if not dev_ok:
+        job.score = 0
+        job.score_bucket = "excluded"
+        job.fit_reason = f"excluded:non_dev_role ({dev_reason})"
+        return job
+
+    role_text = job_stack_text(job)
+    stack_overlap = match_candidate_stack(role_text, config)
+    stacks, cat, _ = match_technologies_in_role_text(job, config)
+    if stacks:
+        job.stack = stacks
+    if cat:
+        job.tech_category = cat
+
+    # Technology 30 — requires candidate stack overlap in title/requirements
     tech_score = 0.0
-    cat = job.tech_category or ""
     cats = config.get("technology_categories") or {}
-    if cat and cats.get(cat, {}).get("enabled", True):
+    cat = job.tech_category or ""
+    no_overlap_cap = int(config.get("role_filter", {}).get("no_stack_overlap_score_cap", 40))
+
+    low_cats = low_weight_categories(config)
+    all_cats = match_all_categories(role_text, config)
+    if not stack_overlap and low_cats.intersection(all_cats):
+        cat = "other_backend" if "other_backend" in all_cats else sorted(low_cats.intersection(all_cats))[0]
+    if not stack_overlap and cat in low_cats:
+        tech_score = 30 * float(cats.get(cat, {}).get("weight", 0.35))
+        reasons.append(f"tech:{cat}_low_weight={tech_score:.0f}")
+    elif not stack_overlap:
+        reasons.append("tech:no_stack_overlap=0")
+    elif cat and cats.get(cat, {}).get("enabled", True):
         tech_score = 30 * float(cats[cat].get("weight", 0.5))
-        if job.stack:
-            tech_score = min(30, tech_score + min(5, len(job.stack)))
-        reasons.append(f"tech:{cat}={tech_score:.0f}")
-    elif job.stack:
-        tech_score = 12
-        reasons.append("tech:partial=12")
+        tech_score = min(30, tech_score + min(3, len(stack_overlap)))
+        reasons.append(f"tech:{cat}+overlap={tech_score:.0f}")
+    elif stacks:
+        tech_score = min(20, 10 + 3 * len(stack_overlap))
+        reasons.append(f"tech:partial_overlap={tech_score:.0f}")
     else:
         reasons.append("tech:none=0")
 
@@ -148,9 +181,14 @@ def score_job(job: Job, config: dict[str, Any] | None = None) -> Job:
         reasons.append(f"cap:{geo}->{cap}")
         total = cap
 
-    if level == "senior" and total > 65:
-        reasons.append("cap:senior->65")
-        total = 65
+    senior_cap = int((config.get("seniority_levels") or {}).get("senior_score_cap", 60))
+    if level == "senior" and total > senior_cap:
+        reasons.append(f"cap:senior->{senior_cap}")
+        total = senior_cap
+
+    if not stack_overlap and cat not in low_cats and total > no_overlap_cap:
+        reasons.append(f"cap:no_stack_overlap->{no_overlap_cap}")
+        total = no_overlap_cap
 
     job.score = total
     job.score_bucket = score_bucket(total)

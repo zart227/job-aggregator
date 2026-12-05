@@ -1,0 +1,64 @@
+[
+  {
+    "id": "think_academy_tutor",
+    "title": "1 on 1 Elementary Math Tutor (Remote in US)",
+    "description_text": "Python and JavaScript teaching platform.",
+    "expect_dev_role": false
+  },
+  {
+    "id": "babel_voice",
+    "title": "Spanish (LATAM) Voice Actor / Actress",
+    "description_text": "Record audio in Python IDE optional.",
+    "expect_dev_role": false
+  },
+  {
+    "id": "multiverse_talent",
+    "title": "Talent Partner",
+    "description_text": "Hire engineers with Python skills.",
+    "expect_dev_role": false
+  },
+  {
+    "id": "oneimaging_admin",
+    "title": "Cloud Systems Administrator",
+    "description_text": "AWS Python scripts for automation.",
+    "expect_dev_role": false
+  },
+  {
+    "id": "amwins_underwriter",
+    "title": "Development Underwriter",
+    "description_text": "Laravel PHP systems.",
+    "expect_dev_role": false
+  },
+  {
+    "id": "teya_field_sales",
+    "title": "Field Sales Representative - Birmingham",
+    "description_text": "Vue.js dashboard for sales.",
+    "expect_dev_role": false
+  },
+  {
+    "id": "benzinga_pm",
+    "title": "Product Manager - Backend Systems",
+    "description_text": "FastAPI microservices roadmap.",
+    "expect_dev_role": false
+  },
+  {
+    "id": "laravel_developer_ok",
+    "title": "Remote Laravel Developer",
+    "description_text": "Vue.js frontend, PHP 8.",
+    "expect_dev_role": true,
+    "expect_overlap": true
+  },
+  {
+    "id": "qa_engineer_excluded",
+    "title": "Automation QA Engineer in Python",
+    "description_text": "Python pytest automation.",
+    "expect_dev_role": false
+  },
+  {
+    "id": "java_only_low_score",
+    "title": "Java Backend Engineer",
+    "description_text": "Java Spring and Kubernetes microservices.",
+    "expect_dev_role": true,
+    "expect_overlap": false
+  }
+]

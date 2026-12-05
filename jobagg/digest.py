@@ -6,8 +6,9 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-from jobagg.config import load_config  # noqa: I001 — used by run_digest
+from jobagg.config import load_config
 from jobagg.models import Job
+from jobagg.seniority import detect_seniority
 from jobagg.store import JobStore, default_db_path
 
 
@@ -19,17 +20,45 @@ def _job_line(j: Job) -> str:
     )
 
 
+def _is_job_board(j: Job) -> bool:
+    return (j.source_type or "job_board") != "talent_marketplace"
+
+
+def _is_senior_job(j: Job) -> bool:
+    if (j.level or "").lower() == "senior":
+        return True
+    detected, _ = detect_seniority(j.title or "", j.level or "", "")
+    return detected == "senior"
+
+
+def _sort_for_main_lists(jobs: list[Job]) -> list[Job]:
+    """Middle/non-senior first, then by score descending."""
+    return sorted(
+        jobs,
+        key=lambda j: (_is_senior_job(j), -(j.score or 0)),
+    )
+
+
 def build_digest_sections(jobs: list[Job], config: dict[str, Any]) -> dict[str, list[Job]]:
     digest_cfg = config.get("digest", {})
     top_n = int(digest_cfg.get("top_middle_count", 10))
     middle_targets = {t.lower() for t in config.get("seniority_levels", {}).get("target", [])}
 
-    live_jobs = [j for j in jobs if j.is_live is not False and j.score is not None]
+    board_jobs = [j for j in jobs if _is_job_board(j)]
+    marketplace_jobs = [j for j in jobs if not _is_job_board(j)]
+
+    live_jobs = [
+        j
+        for j in board_jobs
+        if j.is_live is not False and j.score is not None and j.score_bucket != "excluded"
+    ]
+    live_jobs = _sort_for_main_lists(live_jobs)
 
     top_middle = [
         j
         for j in live_jobs
-        if (j.level or "").lower() in middle_targets or j.level in (None, "")
+        if not _is_senior_job(j)
+        and ((j.level or "").lower() in middle_targets or j.level in (None, ""))
     ][:top_n]
 
     part_time = [
@@ -39,15 +68,25 @@ def build_digest_sections(jobs: list[Job], config: dict[str, Any]) -> dict[str, 
         or (j.hours_per_week and "part" in j.hours_per_week.lower())
     ][:top_n]
 
-    worldwide = [j for j in live_jobs if j.geo_class in ("worldwide", "international_contractor")][:top_n]
+    worldwide = [
+        j for j in live_jobs if j.geo_class in ("worldwide", "international_contractor")
+    ][:top_n]
 
     unknown_geo = [
         j for j in live_jobs if j.geo_class == "unknown" and (j.score or 0) >= 50
     ][:top_n]
 
+    talent_marketplace = _sort_for_main_lists(
+        [
+            j
+            for j in marketplace_jobs
+            if j.is_live is not False and j.score is not None and j.score_bucket != "excluded"
+        ]
+    )[:top_n]
+
     contractor_companies: list[tuple[str, int]] = []
     counter: Counter[str] = Counter()
-    for j in jobs:
+    for j in board_jobs:
         if j.geo_class in ("worldwide", "international_contractor") or j.contractor_possible:
             counter[j.company] += 1
     contractor_companies = counter.most_common(15)
@@ -57,6 +96,7 @@ def build_digest_sections(jobs: list[Job], config: dict[str, Any]) -> dict[str, 
         "part_time_contract": part_time,
         "worldwide": worldwide,
         "promising_unknown_geo": unknown_geo,
+        "talent_marketplace": talent_marketplace,
         "_contractor_company_counts": contractor_companies,
     }
 
@@ -64,10 +104,11 @@ def build_digest_sections(jobs: list[Job], config: dict[str, Any]) -> dict[str, 
 def render_markdown(sections: dict[str, Any], generated_at: str) -> str:
     lines = [f"# Job digest\n\nGenerated: {generated_at}\n"]
     mapping = [
-        ("top_middle", "Top Middle / Mid-level"),
+        ("top_middle", "Top Middle / Mid-level (job boards)"),
         ("part_time_contract", "Part-time / contract / B2B"),
         ("worldwide", "Worldwide / international contractor"),
         ("promising_unknown_geo", "Promising unknown geography"),
+        ("talent_marketplace", "Talent marketplaces (vetting — not in apply list)"),
     ]
     for key, title in mapping:
         items = sections.get(key, [])
@@ -95,6 +136,10 @@ def _apply_geo_ok(job: Job) -> bool:
 def apply_candidates_json(jobs: list[Job], threshold: int) -> list[dict[str, Any]]:
     out = []
     for j in jobs:
+        if not _is_job_board(j):
+            continue
+        if _is_senior_job(j):
+            continue
         if j.score is None or j.score < threshold:
             continue
         if j.score_bucket == "excluded":
@@ -114,6 +159,7 @@ def apply_candidates_json(jobs: list[Job], threshold: int) -> list[dict[str, Any
                 "hours_per_week": j.hours_per_week,
                 "fit_reason": j.fit_reason,
                 "sources": j.sources,
+                "source_type": j.source_type,
             }
         )
     return out
