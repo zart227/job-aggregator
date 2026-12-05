@@ -24,7 +24,7 @@ class RemotiveCollector(JobCollector):
                     original_url=employer,
                     employer_url=employer,
                     publish_date=raw.get("publication_date"),
-                    remote_geography=raw.get("candidate_required_location") or "",
+                    remote_geography=(raw.get("candidate_required_location") or raw.get("job_region") or "").strip(),
                     salary=raw.get("salary") or "Не раскрыта",
                     employment_type=(raw.get("job_type") or "").lower().replace("-", "_") or None,
                     description_text=raw.get("description") or "",

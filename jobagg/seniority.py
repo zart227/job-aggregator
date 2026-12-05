@@ -7,8 +7,21 @@ SENIOR_PATTERNS = [
     re.compile(r"\bstaff\b", re.I),
     re.compile(r"\bprincipal\b", re.I),
     re.compile(r"\blead\b", re.I),
+    re.compile(r"\bhead of\b", re.I),
+    re.compile(r"\bdirector\b", re.I),
+    re.compile(r"\bvice president\b", re.I),
+    re.compile(r"\bvp\b", re.I),
     re.compile(r"\barchitect\b", re.I),
     re.compile(r"\bse\s*(?:iii|3|iv|4)\b", re.I),
+]
+
+# Engineer 2 / P2 / II are mid-level, not senior.
+NOT_SENIOR_OVERRIDE = [
+    re.compile(r"\bengineer\s*(?:ii|2|iii|3)\b", re.I),
+    re.compile(r"\bsoftware engineer ii\b", re.I),
+    re.compile(r"\bsupport engineer 2\b", re.I),
+    re.compile(r"\bp2\b", re.I),
+    re.compile(r"\bse\s*ii\b", re.I),
 ]
 
 MIDDLE_PATTERNS = [
@@ -70,6 +83,14 @@ def detect_seniority(title: str = "", seniority_field: str | list | None = "", t
         return "middle", years
     if field_l in ("junior", "entry", "entry-level"):
         return "junior", years
+
+    for p in NOT_SENIOR_OVERRIDE:
+        if p.search(blob):
+            for mp in MIDDLE_PATTERNS:
+                if mp.search(blob):
+                    return "middle", years
+            if re.search(r"\bii\b|\b2\b", blob, re.I):
+                return "middle", years
 
     for p in SENIOR_PATTERNS:
         if p.search(blob):

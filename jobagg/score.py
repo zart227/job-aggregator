@@ -3,7 +3,9 @@ from __future__ import annotations
 from typing import Any
 
 from jobagg.config import load_config
+from jobagg.exclusions import requires_security_clearance
 from jobagg.models import Job
+from jobagg.seniority import detect_seniority
 
 BUCKETS = [
     (85, "excellent"),
@@ -30,6 +32,18 @@ def score_job(job: Job, config: dict[str, Any] | None = None) -> Job:
     undisclosed = salary_cfg.get("undisclosed_label", "Не раскрыта")
 
     reasons: list[str] = []
+    text = " ".join(
+        filter(
+            None,
+            [job.title, job.description_text, job.key_requirements, job.responsibilities],
+        )
+    )
+
+    if requires_security_clearance(text):
+        job.score = 0
+        job.score_bucket = "excluded"
+        job.fit_reason = "excluded:security_clearance"
+        return job
 
     # Technology 30
     tech_score = 0.0
@@ -49,6 +63,9 @@ def score_job(job: Job, config: dict[str, Any] | None = None) -> Job:
     # Level 20
     level_score = 10
     level = (job.level or "").lower()
+    if not level:
+        detected, _ = detect_seniority(job.title or "", "", text)
+        level = (detected or "").lower()
     targets = [t.lower() for t in seniority_cfg.get("target", [])]
     if level in targets or level.replace(" ", "") in [t.replace(" ", "") for t in targets]:
         level_score = 20
@@ -57,8 +74,8 @@ def score_job(job: Job, config: dict[str, Any] | None = None) -> Job:
         level_score = 14 if level == "junior+" else 8
         reasons.append(f"level:{level}={level_score}")
     elif level == "senior":
-        level_score = 5
-        reasons.append("level:senior=5")
+        level_score = 3
+        reasons.append("level:senior=3")
     elif level is None or level == "":
         level_score = 15
         reasons.append("level:untitled=15")
@@ -130,6 +147,10 @@ def score_job(job: Job, config: dict[str, Any] | None = None) -> Job:
     if cap is not None and total > cap:
         reasons.append(f"cap:{geo}->{cap}")
         total = cap
+
+    if level == "senior" and total > 65:
+        reasons.append("cap:senior->65")
+        total = 65
 
     job.score = total
     job.score_bucket = score_bucket(total)

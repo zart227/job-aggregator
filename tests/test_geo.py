@@ -3,9 +3,9 @@ from jobagg.models import Job
 from jobagg.score import score_job
 
 
-def test_himalayas_empty_restrictions_worldwide():
+def test_himalayas_empty_restrictions_unknown():
     geo, _, _ = classify_geo(restriction_list=[])
-    assert geo == "worldwide"
+    assert geo == "unknown"
 
 
 def test_himalayas_vietnam_listed():
@@ -29,6 +29,15 @@ def test_us_only_and_eu_remote_not_worldwide():
 
     geo_ww, _, _ = classify_geo(location_text="Worldwide remote")
     assert geo_ww == "worldwide"
+
+
+def test_marketing_worldwide_not_worldwide_geo():
+    geo, detail, _ = classify_geo(
+        location_text="Headquarters: Detroit, MI",
+        description="We serve clients worldwide and empower developers worldwide.",
+    )
+    assert geo == "unknown"
+    assert "explicit" in detail or "evidence" in detail or geo == "unknown"
 
 
 def test_score_cap_country_restricted():

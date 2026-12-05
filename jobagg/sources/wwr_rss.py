@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import re
+
 import feedparser
 
 from jobagg.models import Job
@@ -10,6 +12,8 @@ WWR_FEEDS = [
     "https://weworkremotely.com/categories/remote-full-stack-programming-jobs.rss",
     "https://weworkremotely.com/categories/remote-back-end-programming-jobs.rss",
 ]
+
+HQ_RE = re.compile(r"Headquarters:\s*</strong>\s*([^<]+)", re.I)
 
 
 class WWRCollector(JobCollector):
@@ -30,6 +34,10 @@ class WWRCollector(JobCollector):
                 if ":" in title:
                     company, title = [p.strip() for p in title.split(":", 1)]
                 summary = entry.get("summary") or entry.get("description") or ""
+                geo_line = ""
+                m = HQ_RE.search(summary)
+                if m:
+                    geo_line = f"Headquarters: {m.group(1).strip()}"
                 jobs.append(
                     Job(
                         company=company or "Unknown",
@@ -37,7 +45,7 @@ class WWRCollector(JobCollector):
                         original_url=link,
                         employer_url=link,
                         publish_date=entry.get("published"),
-                        remote_geography=summary[:300],
+                        remote_geography=geo_line,
                         description_text=summary,
                         sources=[self.name],
                         source_ids={self.name: link},

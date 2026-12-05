@@ -23,7 +23,14 @@ jobagg all              # full daily pipeline
 jobagg summary          # counts and top scores
 ```
 
-Options: `--config path/to/search.yaml`, `--db path/to/jobs.db`.
+Options:
+
+- `--config path/to/search.yaml`
+- `--profile NAME` — optional `config/profiles/NAME.yaml` and digest subfolder `output_dir/NAME/`
+- `--output-dir PATH` — override digest destination (see `digest.output_dir` in config)
+- `--db path/to/jobs.db`
+
+`apply-candidates-*.json` includes only jobs with score ≥ threshold **and** geo `worldwide` / `international_contractor` / Vietnam explicitly listed.
 
 ## Daily cron (example)
 

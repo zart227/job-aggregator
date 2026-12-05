@@ -1,0 +1,51 @@
+[
+  {
+    "id": "benzinga_wwr",
+    "location_text": "Headquarters: Detroit, MI",
+    "description": "We deliver financial news and data to our clients worldwide. Must be authorized to work in the United States.",
+    "expected_geo": "us_only"
+  },
+  {
+    "id": "gdit_wwr",
+    "location_text": "Headquarters: United States",
+    "description": "We operate across 50+ countries worldwide, offering mission-ready capabilities. Security clearance required.",
+    "expected_geo": "us_only"
+  },
+  {
+    "id": "maven_flex_anywhere",
+    "location_text": "Headquarters: Remote",
+    "description": "Our belief that great work can happen anywhere and flexibility enables our team. US benefits and W-2 employment.",
+    "expected_geo": "us_only"
+  },
+  {
+    "id": "oscar_remoteok_worldwide",
+    "location_text": "Worldwide",
+    "description": "Oscar Health is hiring. Must be located in the United States. Full-time with medical 401k benefits.",
+    "expected_geo": "us_only"
+  },
+  {
+    "id": "twilio_jobicy_ireland",
+    "location_text": "Ireland",
+    "description": "Technical Support Engineer 2 role supporting customers in EMEA.",
+    "expected_geo": "country_restricted"
+  },
+  {
+    "id": "himalayas_empty_restrictions",
+    "location_text": "",
+    "restriction_list": [],
+    "description": "Python developer remote.",
+    "expected_geo": "unknown"
+  },
+  {
+    "id": "explicit_worldwide_hiring",
+    "location_text": "",
+    "description": "Fully remote - work from anywhere. International contractors welcome on B2B.",
+    "expected_geo": "worldwide"
+  },
+  {
+    "id": "fluence_remotive_worldwide_field",
+    "location_text": "Worldwide",
+    "description": "Full-Stack Developer for EU product team, CET timezone required.",
+    "expected_geo": "unknown"
+  }
+]

@@ -16,7 +16,7 @@ from jobagg.tech import match_technologies
 def enrich_job(job: Job, config: dict[str, Any] | None = None, restriction_list: list[str] | None = None) -> Job:
     config = config or load_config()
     undisclosed = config.get("salary_preferences", {}).get("undisclosed_label", "Не раскрыта")
-    text = " ".join(
+    body_text = " ".join(
         filter(
             None,
             [
@@ -24,7 +24,6 @@ def enrich_job(job: Job, config: dict[str, Any] | None = None, restriction_list:
                 job.description_text,
                 job.key_requirements,
                 job.responsibilities,
-                job.remote_geography or "",
             ],
         )
     )
@@ -32,7 +31,7 @@ def enrich_job(job: Job, config: dict[str, Any] | None = None, restriction_list:
     geo_class, detail, vn_listed = classify_geo(
         location_text=job.remote_geography or "",
         restriction_list=restriction_list or job.location_restrictions,
-        description=text,
+        description=body_text,
         config=config,
     )
     job.geo_class = geo_class
@@ -40,7 +39,7 @@ def enrich_job(job: Job, config: dict[str, Any] | None = None, restriction_list:
     job.vietnam_listed = vn_listed
     job.workable_from_vietnam = workable_from_vietnam(geo_class, vn_listed)
 
-    level, years = detect_seniority(job.title, job.level or "", text)
+    level, years = detect_seniority(job.title, job.level or "", body_text)
     job.level = level
     if years:
         job.required_experience = years
@@ -60,15 +59,15 @@ def enrich_job(job: Job, config: dict[str, Any] | None = None, restriction_list:
     job.salary_currency = sal.get("currency") or job.salary_currency
     job.salary_gross_net = sal.get("gross_net") or job.salary_gross_net
 
-    job.hours_per_week = job.hours_per_week or detect_hours(text)
-    job.english_requirement = job.english_requirement or detect_english_requirement(text)
-    emp = detect_employment_type(text, job.employment_type or "")
+    job.hours_per_week = job.hours_per_week or detect_hours(body_text)
+    job.english_requirement = job.english_requirement or detect_english_requirement(body_text)
+    emp = detect_employment_type(body_text, job.employment_type or "")
     job.employment_type = emp or job.employment_type
     job.contractor_possible = job.contractor_possible if job.contractor_possible is not None else detect_contractor_possible(
-        text, job.employment_type
+        body_text, job.employment_type
     )
 
-    stacks, cat, _w = match_technologies(text, config)
+    stacks, cat, _w = match_technologies(body_text, config)
     if stacks:
         job.stack = stacks
     if cat:
