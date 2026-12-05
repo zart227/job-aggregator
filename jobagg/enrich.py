@@ -35,6 +35,8 @@ def enrich_job(job: Job, config: dict[str, Any] | None = None, restriction_list:
         restriction_list=restriction_list or job.location_restrictions,
         description=body_text,
         config=config,
+        sources=job.sources,
+        source_remote=job.source_remote,
     )
     job.geo_class = geo_class
     job.geo_detail = detail

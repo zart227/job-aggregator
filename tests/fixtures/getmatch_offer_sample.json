@@ -1,0 +1,18 @@
+{
+  "id": "abc-123",
+  "position": "Python Developer",
+  "url": "/vacancies/python-dev-abc",
+  "company": {
+    "id": 1,
+    "name": "Acme RU",
+    "url": "/companies/acme"
+  },
+  "offer_description": "<p>Django and FastAPI experience</p>",
+  "salary_display_full": "300 000 – 400 000 ₽",
+  "published_at": "2025-12-01T10:00:00Z",
+  "remote": true,
+  "location_items": [
+    { "name": "Remote Russia" },
+    { "name": "Москва" }
+  ]
+}

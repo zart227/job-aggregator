@@ -14,6 +14,10 @@ class ArbeitnowCollector(JobCollector):
         items = resp.json().get("data") or []
         jobs = []
         for raw in items:
+            is_remote = bool(raw.get("remote"))
+            if not is_remote:
+                continue
+            location = (raw.get("location") or "").strip()
             url = raw.get("url") or ""
             jobs.append(
                 Job(
@@ -22,7 +26,8 @@ class ArbeitnowCollector(JobCollector):
                     original_url=url,
                     employer_url=url,
                     publish_date=raw.get("created_at"),
-                    remote_geography="remote" if raw.get("remote") else raw.get("location") or "",
+                    remote_geography=location or "remote",
+                    source_remote=True,
                     description_text=raw.get("description") or "",
                     sources=[self.name],
                     source_ids={self.name: str(raw.get("slug") or url)},

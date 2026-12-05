@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import json
 import sqlite3
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
@@ -80,7 +80,9 @@ class JobStore:
             self.conn.execute(
                 "ALTER TABLE jobs ADD COLUMN source_type TEXT DEFAULT 'job_board'"
             )
-            self.conn.commit()
+        if "source_remote" not in cols:
+            self.conn.execute("ALTER TABLE jobs ADD COLUMN source_remote INTEGER")
+        self.conn.commit()
 
     def close(self) -> None:
         self.conn.close()
@@ -115,9 +117,9 @@ class JobStore:
                 english_requirement, work_permit_required, contractor_possible,
                 responsibilities, key_requirements, description_text, fit_reason,
                 score, score_bucket, last_checked_at, is_live, sources_json, source_ids_json,
-                expiry_date, source_type, first_seen_at, updated_at
+                expiry_date, source_type, source_remote, first_seen_at, updated_at
             ) VALUES (
-                ?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?
+                ?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?
             )
             ON CONFLICT(dedup_key) DO UPDATE SET
                 company=excluded.company,
@@ -155,6 +157,7 @@ class JobStore:
                 source_ids_json=excluded.source_ids_json,
                 expiry_date=excluded.expiry_date,
                 source_type=excluded.source_type,
+                source_remote=excluded.source_remote,
                 updated_at=excluded.updated_at
             """,
             (
@@ -194,6 +197,7 @@ class JobStore:
                 json.dumps(sids),
                 job.expiry_date,
                 job.source_type or "job_board",
+                _bool_to_int(job.source_remote),
                 first_seen,
                 now,
             ),
@@ -255,6 +259,11 @@ class JobStore:
             source_ids=json.loads(row["source_ids_json"] or "{}"),
             expiry_date=row["expiry_date"],
             source_type=row["source_type"] if "source_type" in row.keys() else "job_board",
+            source_remote=(
+                bool(row["source_remote"])
+                if "source_remote" in row.keys() and row["source_remote"] is not None
+                else None
+            ),
         )
 
     def update_liveness(self, dedup_key_val: str, is_live: bool, checked_at: str) -> None:
@@ -279,8 +288,8 @@ def is_fresh_publish(publish_date: str | int | float | None, max_days: int) -> b
         ts = float(publish_date)
         if ts > 1e12:
             ts /= 1000.0
-        dt = datetime.utcfromtimestamp(ts)
-        return dt >= datetime.utcnow() - timedelta(days=max_days)
+        dt = datetime.fromtimestamp(ts, tz=timezone.utc).replace(tzinfo=None)
+        return dt >= _utc_naive_now() - timedelta(days=max_days)
     try:
         text = str(publish_date)
         dt = datetime.fromisoformat(text.replace("Z", "+00:00"))
@@ -288,7 +297,11 @@ def is_fresh_publish(publish_date: str | int | float | None, max_days: int) -> b
             dt = dt.replace(tzinfo=None)
     except ValueError:
         return True
-    return dt >= datetime.utcnow() - timedelta(days=max_days)
+    return dt >= _utc_naive_now() - timedelta(days=max_days)
+
+
+def _utc_naive_now() -> datetime:
+    return datetime.now(timezone.utc).replace(tzinfo=None)
 
 
 def is_expired(expiry_date: str | None) -> bool:
@@ -300,4 +313,4 @@ def is_expired(expiry_date: str | None) -> bool:
             dt = dt.replace(tzinfo=None)
     except ValueError:
         return False
-    return dt < datetime.utcnow()
+    return dt < _utc_naive_now()

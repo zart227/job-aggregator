@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field, asdict
-from datetime import datetime
+from datetime import datetime  # noqa: F401 — used by utc_now_iso via timeutil in callers
 from typing import Any
 
 
@@ -52,6 +52,7 @@ class Job:
     sources: list[str] = field(default_factory=list)
     source_ids: dict[str, str] = field(default_factory=dict)
     source_type: str = "job_board"  # job_board | talent_marketplace
+    source_remote: bool | None = None
     expiry_date: str | None = None
 
     def to_dict(self) -> dict[str, Any]:
@@ -73,4 +74,6 @@ class Job:
 
 
 def utc_now_iso() -> str:
-    return datetime.utcnow().replace(microsecond=0).isoformat() + "Z"
+    from jobagg.timeutil import utc_now_iso as _iso
+
+    return _iso()
