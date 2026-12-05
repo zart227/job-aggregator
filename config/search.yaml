@@ -31,6 +31,7 @@ digest:
   apply_score_threshold: 70
   top_middle_count: 10
   freshness_days: 45
+  output_dir: data/digests
 
 storage:
   sqlite_path: data/jobs.db

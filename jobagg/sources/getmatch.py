@@ -1,5 +1,9 @@
 from __future__ import annotations
 
+import time
+
+import requests
+
 from jobagg.models import Job
 from jobagg.sources.base import JobCollector
 
@@ -17,8 +21,7 @@ class GetmatchCollector(JobCollector):
         for q in queries:
             for page in range(1, max_pages + 1):
                 params = {"q": q, "page": page}
-                resp = self.session.get(self.API, params=params, timeout=30)
-                resp.raise_for_status()
+                resp = self._get_with_retries(self.API, params=params)
                 payload = resp.json()
                 offers = payload.get("offers") or payload.get("data") or []
                 if not offers:
@@ -43,3 +46,19 @@ class GetmatchCollector(JobCollector):
                         )
                     )
         return jobs
+
+    def _get_with_retries(self, url: str, params: dict, attempts: int = 3) -> requests.Response:
+        delay = 2.0
+        last_exc: Exception | None = None
+        for attempt in range(attempts):
+            try:
+                resp = self.session.get(url, params=params, timeout=45)
+                resp.raise_for_status()
+                return resp
+            except (requests.Timeout, requests.ConnectionError) as exc:
+                last_exc = exc
+                if attempt + 1 < attempts:
+                    time.sleep(delay)
+                    delay *= 2
+        assert last_exc is not None
+        raise last_exc

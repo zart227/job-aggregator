@@ -6,7 +6,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-from jobagg.config import load_config
+from jobagg.config import load_config  # noqa: I001 — used by run_digest
 from jobagg.models import Job
 from jobagg.store import JobStore, default_db_path
 
@@ -86,10 +86,20 @@ def render_markdown(sections: dict[str, Any], generated_at: str) -> str:
     return "\n".join(lines)
 
 
+def _apply_geo_ok(job: Job) -> bool:
+    if job.vietnam_listed:
+        return True
+    return job.geo_class in ("worldwide", "international_contractor")
+
+
 def apply_candidates_json(jobs: list[Job], threshold: int) -> list[dict[str, Any]]:
     out = []
     for j in jobs:
         if j.score is None or j.score < threshold:
+            continue
+        if j.score_bucket == "excluded":
+            continue
+        if not _apply_geo_ok(j):
             continue
         if j.is_live is False:
             continue
@@ -138,10 +148,15 @@ def write_digest(
     return {"markdown": md_path, "json": json_path, "apply": apply_path}
 
 
-def run_digest(output_dir: str = "data/digests", db_path: str | None = None) -> dict[str, Path]:
-    path = db_path or str(default_db_path())
+def run_digest(
+    output_dir: str = "data/digests",
+    db_path: str | None = None,
+    config_path: str | None = None,
+) -> dict[str, Path]:
+    config = load_config(config_path)
+    path = db_path or str(default_db_path(config))
     store = JobStore(path)
     try:
-        return write_digest(output_dir, store)
+        return write_digest(output_dir, store, config)
     finally:
         store.close()
