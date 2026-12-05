@@ -1,0 +1,243 @@
+# Candidate profile (no personal contact data). Edit for your situation.
+profile:
+  commercial_years_min: 2
+  commercial_years_max: 3
+  primary_stacks:
+    - PHP
+    - Laravel
+    - Vue.js
+  practical_stacks:
+    - Python
+    - Django
+    - FastAPI
+    - React
+  growing_stacks:
+    - Node.js
+    - NestJS
+    - TypeScript
+  english_level: B1 # reads docs, writes; weak spoken — A2-B1 band for scoring
+  work_from: Vietnam
+  hours_preferred_min: 10
+  hours_preferred_max: 25
+  employment_preference:
+    - contract
+    - b2b
+    - freelance
+    - part_time
+  also_accept:
+    - full_time_remote
+
+digest:
+  apply_score_threshold: 70
+  top_middle_count: 10
+  freshness_days: 45
+
+storage:
+  sqlite_path: data/jobs.db
+
+technology_categories:
+  php:
+    enabled: true
+    weight: 1.0
+  python:
+    enabled: true
+    weight: 1.0
+  js_backend:
+    enabled: true
+    weight: 0.85
+  frontend:
+    enabled: true
+    weight: 0.9
+  fullstack_combos:
+    enabled: true
+    weight: 1.0
+  databases_infra:
+    enabled: true
+    weight: 0.75
+  ai_llm_automation:
+    enabled: true
+    weight: 0.95
+    separate_category: true
+  other_backend:
+    enabled: true
+    weight: 0.35 # Java, C#, Go, Ruby, etc. — low weight
+
+technology_keywords:
+  php:
+    - laravel
+    - "laravel|ларавел"
+    - symfony
+    - php
+  python:
+    - django
+    - "django rest|drf"
+    - fastapi
+    - flask
+    - python
+  js_backend:
+    - node\\.js
+    - nestjs
+    - express
+    - typescript
+  frontend:
+    - vue\\.js|vuejs
+    - react
+    - next\\.js
+  fullstack_combos:
+    - full[- ]?stack
+    - backend developer
+  databases_infra:
+    - postgresql|postgres
+    - redis
+    - docker
+    - kubernetes
+  ai_llm_automation:
+    - langchain
+    - langgraph
+    - "\\brag\\b"
+    - openai api
+    - anthropic
+    - llm
+    - n8n
+    - workflow automation
+    - ai integration
+  other_backend:
+    - "\\bjava\\b(?!script)"
+    - "c#|\\.net|asp\\.net"
+    - "\\bgo\\b|golang"
+    - ruby
+    - wordpress
+    - magento
+    - angular(?!ity)
+
+job_titles:
+  en:
+    - Software Engineer
+    - Software Engineer II
+    - Mid-Level Developer
+    - Middle Developer
+    - Backend Developer
+    - Full Stack Developer
+    - Regular Developer
+    - Intermediate Developer
+    - AI Integration Developer
+    - Part-time Developer
+  de:
+    - Softwareentwickler
+    - Backend-Entwickler
+    - Teilzeit Entwickler
+  fr:
+    - Développeur
+    - Développeur backend
+    - Développeur à temps partiel
+
+countries:
+  home_country: Vietnam
+  home_country_codes: [VN, Vietnam]
+  groups:
+    europe:
+      enabled: true
+    us_ca:
+      enabled: true
+    other:
+      enabled: true
+
+employment_types:
+  full_time:
+    enabled: true
+    weight: 0.7
+  part_time:
+    enabled: true
+    weight: 1.0
+  contract:
+    enabled: true
+    weight: 1.0
+  freelance:
+    enabled: true
+    weight: 1.0
+  b2b:
+    enabled: true
+    weight: 1.0
+  hourly:
+    enabled: true
+    weight: 0.9
+  project:
+    enabled: true
+    weight: 0.85
+
+seniority_levels:
+  target:
+    - middle
+    - middle+
+    - intermediate
+    - se ii
+    - regular
+    - mid-level
+  secondary:
+    - junior+
+  senior_penalty_unless_light: true
+
+location_restrictions:
+  geo_score_caps:
+    us_only: 49
+    country_restricted: 49
+    emea_europe: 69
+    unknown: 69
+  vietnam_listed_boost: true
+  worldwide_keywords:
+    - worldwide
+    - anywhere
+    - global remote
+    - work from anywhere
+  international_contractor_keywords:
+    - international contractor
+    - b2b contract
+    - eor
+    - employer of record
+    - contractor from any country
+
+salary_preferences:
+  undisclosed_label: "Не раскрыта"
+  preferred_currencies: [USD, EUR, GBP]
+  min_annual_usd_hint: 24000
+
+sources:
+  himalayas:
+    enabled: true
+    max_pages: 3
+    page_size: 50
+  remotive:
+    enabled: true
+  remoteok:
+    enabled: true
+  wwr:
+    enabled: true
+  jobicy:
+    enabled: true
+  arbeitnow:
+    enabled: true
+  workingnomads:
+    enabled: true
+  jobspresso:
+    enabled: true
+  habr:
+    enabled: true
+    max_pages: 2
+  getmatch:
+    enabled: true
+    max_pages: 2
+
+search_queries:
+  en:
+    - FastAPI Developer International Contractor
+    - Part-time Backend Developer
+    - Remote Software Engineer 20 hours per week
+    - Laravel Vue Remote
+    - Python Django Remote Middle
+    - NestJS TypeScript Remote
+    - LangChain Developer Remote
+  de:
+    - Remote Backend Entwickler Teilzeit
+    - Python Entwickler Remote
+  fr:
+    - Développeur Python remote temps partiel
