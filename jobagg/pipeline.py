@@ -10,13 +10,19 @@ from jobagg.models import Job
 from jobagg.score import score_job
 from jobagg.sources.registry import build_collectors
 from jobagg.store import JobStore, default_db_path, is_expired, is_fresh_publish
-from jobagg.tech import match_technologies
+from jobagg.role_relevance import is_software_dev_role, role_match_text
+from jobagg.tech import match_candidate_stack, match_technologies_in_role_text
 
 
 def filter_relevant(job: Job, config: dict[str, Any]) -> bool:
-    text = f"{job.title} {job.description_text}"
-    stacks, cat, _ = match_technologies(text, config)
+    ok, _reason = is_software_dev_role(job, config)
+    if not ok:
+        return False
+    stacks, cat, _ = match_technologies_in_role_text(job, config)
     if not stacks:
+        return False
+    overlap = match_candidate_stack(role_match_text(job), config)
+    if not overlap:
         return False
     job.stack = stacks
     job.tech_category = cat
