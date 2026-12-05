@@ -27,7 +27,17 @@ def _build_parser() -> argparse.ArgumentParser:
     sub.add_parser("collect", parents=[common], help="Fetch jobs from sources, enrich, score, store")
     sub.add_parser("score", parents=[common], help="Re-score jobs in database")
     p_check = sub.add_parser("check-live", parents=[common], help="HTTP liveness check for stored jobs")
-    p_check.add_argument("--limit", type=int, default=None)
+    p_check.add_argument(
+        "--limit",
+        type=int,
+        default=None,
+        help="Max URLs to check (default: all apply-candidate jobs)",
+    )
+    p_check.add_argument(
+        "--all-jobs",
+        action="store_true",
+        help="Check every stored job instead of apply candidates only",
+    )
     sub.add_parser("digest", parents=[common], help="Generate markdown/json digest and apply candidates")
     sub.add_parser("all", parents=[common], help="collect -> score -> check-live -> digest")
     sub.add_parser("summary", parents=[common], help="Print DB summary stats")
@@ -62,7 +72,12 @@ def main(argv: list[str] | None = None) -> int:
         print(f"Rescored {n} jobs")
         return 0
     if args.command == "check-live":
-        stats = run_check_live(args.db, limit=args.limit)
+        stats = run_check_live(
+            args.db,
+            limit=args.limit,
+            apply_candidates_only=not args.all_jobs,
+            config_path=config_path,
+        )
         print(json.dumps(stats, indent=2))
         return 0
     if args.command == "digest":
@@ -75,7 +90,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "all":
         stats = run_collect(config_path, args.db)
         run_score(config_path, args.db)
-        live_stats = run_check_live(args.db, limit=50)
+        live_stats = run_check_live(args.db, limit=None, config_path=config_path)
         paths = run_digest(output_dir=digest_dir, db_path=args.db, config_path=config_path)
         out = {"collect": stats, "check_live": live_stats, "digest": {k: str(v) for k, v in paths.items()}}
         print(json.dumps(out, indent=2, ensure_ascii=False))

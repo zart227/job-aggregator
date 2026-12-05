@@ -1,11 +1,15 @@
 from __future__ import annotations
 
 import re
+from typing import Any
 
 import requests
 
-from jobagg.models import utc_now_iso
+from jobagg.config import load_config
+from jobagg.dedup import dedup_key
+from jobagg.eligibility import is_apply_candidate
 from jobagg.store import JobStore, default_db_path
+from jobagg.timeutil import utc_now_iso
 
 CLOSED_MARKERS = [
     re.compile(r"no longer accepting applications", re.I),
@@ -38,19 +42,40 @@ def check_url_live(url: str, timeout: int = 15) -> tuple[bool, str]:
 
     final = resp.url.lower()
     if any(x in final for x in ("/jobs", "/careers", "/search")) and resp.status_code in (200, 302):
-        # Heuristic: landed on generic listing after redirect from specific job
         if url.lower() not in final and "/job" not in final:
             return False, "redirect to listing"
 
     return True, "ok"
 
 
-def check_jobs_liveness(store: JobStore, limit: int | None = None) -> dict[str, int]:
-    rows = store.conn.execute("SELECT dedup_key, employer_url, original_url FROM jobs").fetchall()
-    stats = {"checked": 0, "live": 0, "dead": 0}
-    for i, row in enumerate(rows):
-        if limit is not None and i >= limit:
-            break
+def check_jobs_liveness(
+    store: JobStore,
+    limit: int | None = None,
+    *,
+    apply_candidates_only: bool = True,
+    config_path: str | None = None,
+) -> dict[str, Any]:
+    config = load_config(config_path)
+    all_rows = store.conn.execute(
+        "SELECT dedup_key, employer_url, original_url FROM jobs"
+    ).fetchall()
+
+    if apply_candidates_only:
+        candidate_keys: set[str] = set()
+        for job in store.list_jobs():
+            if not is_apply_candidate(job, config):
+                continue
+            url = job.employer_url or job.original_url
+            candidate_keys.add(dedup_key(job.company, job.title, url))
+        rows_to_check = [r for r in all_rows if r["dedup_key"] in candidate_keys]
+    else:
+        rows_to_check = list(all_rows)
+
+    if limit is not None:
+        rows_to_check = rows_to_check[:limit]
+
+    stats: dict[str, Any] = {"checked": 0, "live": 0, "dead": 0, "targets": len(rows_to_check)}
+    for row in rows_to_check:
         url = row["employer_url"] or row["original_url"]
         live, _reason = check_url_live(url)
         checked = utc_now_iso()
@@ -63,10 +88,22 @@ def check_jobs_liveness(store: JobStore, limit: int | None = None) -> dict[str, 
     return stats
 
 
-def run_check_live(db_path: str | None = None, limit: int | None = None) -> dict[str, int]:
-    path = db_path or str(default_db_path())
+def run_check_live(
+    db_path: str | None = None,
+    limit: int | None = None,
+    *,
+    apply_candidates_only: bool = True,
+    config_path: str | None = None,
+) -> dict[str, Any]:
+    config = load_config(config_path)
+    path = db_path or str(default_db_path(config))
     store = JobStore(path)
     try:
-        return check_jobs_liveness(store, limit=limit)
+        return check_jobs_liveness(
+            store,
+            limit=limit,
+            apply_candidates_only=apply_candidates_only,
+            config_path=config_path,
+        )
     finally:
         store.close()

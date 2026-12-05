@@ -160,12 +160,66 @@ def _classify_location_field(loc: str, description: str) -> tuple[str, str] | No
     return None
 
 
+EU_CITY_MARKERS = (
+    "munich",
+    "münchen",
+    "berlin",
+    "london",
+    "paris",
+    "amsterdam",
+    "dublin",
+    "prague",
+    "vienna",
+    "wien",
+    "zurich",
+    "hamburg",
+    "frankfurt",
+    "cologne",
+    "madrid",
+    "barcelona",
+    "milan",
+    "rome",
+    "brussels",
+    "stockholm",
+    "copenhagen",
+    "oslo",
+    "helsinki",
+    "warsaw",
+    "krakow",
+    "lisbon",
+)
+
+
+def classify_arbeitnow_geo(
+    location_text: str,
+    source_remote: bool | None,
+) -> tuple[str, str, bool] | None:
+    """Arbeitnow: never infer worldwide from marketing; use remote flag + location."""
+    if source_remote is False:
+        return "country_restricted", "arbeitnow on-site only", False
+    if source_remote is not True:
+        return None
+    loc_raw = (location_text or "").strip()
+    loc = loc_raw.lower()
+    if not loc or loc in ("remote", "fully remote", "remote europe"):
+        return "unknown", "arbeitnow remote without location detail", False
+    if any(x in loc for x in ("london", "united kingdom", " uk", "england")):
+        return "emea_europe", f"arbeitnow remote: {loc_raw}", False
+    if any(x in loc for x in ("emea", "europe", "eu")):
+        return "emea_europe", f"arbeitnow remote: {loc_raw}", False
+    if any(city in loc for city in EU_CITY_MARKERS):
+        return "country_restricted", f"arbeitnow remote in {loc_raw}", False
+    return "country_restricted", f"arbeitnow remote: {loc_raw}", False
+
+
 def classify_geo(
     *,
     location_text: str = "",
     restriction_list: list[str] | None = None,
     description: str = "",
     config: dict[str, Any] | None = None,
+    sources: list[str] | None = None,
+    source_remote: bool | None = None,
 ) -> tuple[str, str, bool]:
     """
     Returns (geo_class, detail, vietnam_listed).
@@ -176,6 +230,11 @@ def classify_geo(
     desc = _strip_html(description)
     full = f"{loc} {desc}".strip()
     vietnam_listed = _vietnam_in_list(restriction_list, config)
+
+    if sources and "arbeitnow" in sources:
+        arbeit = classify_arbeitnow_geo(location_text or loc, source_remote)
+        if arbeit is not None:
+            return arbeit[0], arbeit[1], arbeit[2]
 
     if restriction_list is not None:
         if len(restriction_list) == 0:

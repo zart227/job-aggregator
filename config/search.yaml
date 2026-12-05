@@ -99,6 +99,10 @@ role_filter:
     - ux designer
     - ui designer
     - marketing
+    - marketeer
+    - product marketeer
+    - implementation consultant
+    - consultant\b(?!.*software)
     - copywriter
     - business consultant
     - people analytics
@@ -278,6 +282,8 @@ talent_marketplaces:
 
 seniority_levels:
   senior_score_cap: 60
+  allow_junior_in_apply: false
+  allow_junior_in_top_middle: false
   target:
     - middle
     - middle+

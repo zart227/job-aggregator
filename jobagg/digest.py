@@ -2,14 +2,19 @@ from __future__ import annotations
 
 import json
 from collections import Counter
-from datetime import datetime
 from pathlib import Path
 from typing import Any
 
 from jobagg.config import load_config
+from jobagg.eligibility import (
+    is_apply_candidate,
+    is_senior_job,
+    is_top_middle_list_job,
+    passes_role_gate,
+)
 from jobagg.models import Job
-from jobagg.seniority import detect_seniority
 from jobagg.store import JobStore, default_db_path
+from jobagg.timeutil import utc_now, utc_now_iso
 
 
 def _job_line(j: Job) -> str:
@@ -24,25 +29,17 @@ def _is_job_board(j: Job) -> bool:
     return (j.source_type or "job_board") != "talent_marketplace"
 
 
-def _is_senior_job(j: Job) -> bool:
-    if (j.level or "").lower() == "senior":
-        return True
-    detected, _ = detect_seniority(j.title or "", j.level or "", "")
-    return detected == "senior"
-
-
 def _sort_for_main_lists(jobs: list[Job]) -> list[Job]:
     """Middle/non-senior first, then by score descending."""
     return sorted(
         jobs,
-        key=lambda j: (_is_senior_job(j), -(j.score or 0)),
+        key=lambda j: (is_senior_job(j), -(j.score or 0)),
     )
 
 
 def build_digest_sections(jobs: list[Job], config: dict[str, Any]) -> dict[str, list[Job]]:
     digest_cfg = config.get("digest", {})
     top_n = int(digest_cfg.get("top_middle_count", 10))
-    middle_targets = {t.lower() for t in config.get("seniority_levels", {}).get("target", [])}
 
     board_jobs = [j for j in jobs if _is_job_board(j)]
     marketplace_jobs = [j for j in jobs if not _is_job_board(j)]
@@ -54,18 +51,16 @@ def build_digest_sections(jobs: list[Job], config: dict[str, Any]) -> dict[str, 
     ]
     live_jobs = _sort_for_main_lists(live_jobs)
 
-    top_middle = [
-        j
-        for j in live_jobs
-        if not _is_senior_job(j)
-        and ((j.level or "").lower() in middle_targets or j.level in (None, ""))
-    ][:top_n]
+    top_middle = [j for j in live_jobs if is_top_middle_list_job(j, config)][:top_n]
 
     part_time = [
         j
         for j in live_jobs
-        if j.employment_type in ("part_time", "contract", "freelance", "b2b", "hourly")
-        or (j.hours_per_week and "part" in j.hours_per_week.lower())
+        if passes_role_gate(j, config)
+        and (
+            j.employment_type in ("part_time", "contract", "freelance", "b2b", "hourly")
+            or (j.hours_per_week and "part" in j.hours_per_week.lower())
+        )
     ][:top_n]
 
     worldwide = [
@@ -127,26 +122,10 @@ def render_markdown(sections: dict[str, Any], generated_at: str) -> str:
     return "\n".join(lines)
 
 
-def _apply_geo_ok(job: Job) -> bool:
-    if job.vietnam_listed:
-        return True
-    return job.geo_class in ("worldwide", "international_contractor")
-
-
-def apply_candidates_json(jobs: list[Job], threshold: int) -> list[dict[str, Any]]:
+def apply_candidates_json(jobs: list[Job], config: dict[str, Any]) -> list[dict[str, Any]]:
     out = []
     for j in jobs:
-        if not _is_job_board(j):
-            continue
-        if _is_senior_job(j):
-            continue
-        if j.score is None or j.score < threshold:
-            continue
-        if j.score_bucket == "excluded":
-            continue
-        if not _apply_geo_ok(j):
-            continue
-        if j.is_live is False:
+        if not is_apply_candidate(j, config):
             continue
         out.append(
             {
@@ -175,20 +154,19 @@ def write_digest(
     out_dir.mkdir(parents=True, exist_ok=True)
     jobs = store.list_jobs()
     sections = build_digest_sections(jobs, config)
-    ts = datetime.utcnow().strftime("%Y-%m-%d")
+    ts = utc_now().strftime("%Y-%m-%d")
     md_path = out_dir / f"digest-{ts}.md"
     json_path = out_dir / f"digest-{ts}.json"
     apply_path = out_dir / f"apply-candidates-{ts}.json"
 
-    threshold = int(config.get("digest", {}).get("apply_score_threshold", 70))
     serializable = {
         k: [j.to_dict() for j in v] if isinstance(v, list) and v and isinstance(v[0], Job) else v
         for k, v in sections.items()
     }
-    md_path.write_text(render_markdown(sections, datetime.utcnow().isoformat() + "Z"), encoding="utf-8")
+    md_path.write_text(render_markdown(sections, utc_now_iso()), encoding="utf-8")
     json_path.write_text(json.dumps(serializable, ensure_ascii=False, indent=2), encoding="utf-8")
     apply_path.write_text(
-        json.dumps(apply_candidates_json(jobs, threshold), ensure_ascii=False, indent=2),
+        json.dumps(apply_candidates_json(jobs, config), ensure_ascii=False, indent=2),
         encoding="utf-8",
     )
     return {"markdown": md_path, "json": json_path, "apply": apply_path}

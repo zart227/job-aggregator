@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import random
+import re
 from collections import Counter
 from typing import Any
 
@@ -32,8 +33,15 @@ def filter_relevant(job: Job, config: dict[str, Any]) -> tuple[bool, str | None]
     overlap = match_candidate_stack(text, config)
     low = low_weight_categories(config)
     all_cats = match_all_categories(text, config)
+    title = job.title or ""
     if not overlap and not low.intersection(all_cats):
-        return False, "no_profile_stack_overlap"
+        if stacks and (
+            re.search(r"разработчик|программист", title, re.I)
+            or re.search(r"fullstack", title, re.I)
+        ):
+            pass
+        else:
+            return False, "no_profile_stack_overlap"
     job.stack = stacks
     job.tech_category = cat
     return True, None
@@ -51,6 +59,7 @@ def run_collect(config_path: str | None = None, db_path: str | None = None) -> d
         "stored": 0,
         "filtered_out": 0,
         "excluded_role_sample": [],
+        "processing_errors": [],
     }
     excluded_titles: list[str] = []
     all_jobs: list[Job] = []
@@ -80,10 +89,16 @@ def run_collect(config_path: str | None = None, db_path: str | None = None) -> d
                 if rel_reason and not rel_reason.startswith("no_tech"):
                     excluded_titles.append(job.title or "")
                 continue
-            enrich_job(job, config, restriction_list=job.location_restrictions)
-            score_job(job, config)
-            store.upsert_job(job)
-            stats["stored"] += 1
+            try:
+                enrich_job(job, config, restriction_list=job.location_restrictions)
+                score_job(job, config)
+                store.upsert_job(job)
+                stats["stored"] += 1
+            except Exception as exc:
+                stats["processing_errors"].append(
+                    f"{job.company}/{job.title[:40]}: {exc}"
+                )
+                stats["filtered_out"] += 1
         if excluded_titles:
             stats["excluded_role_sample"] = random.sample(
                 excluded_titles, min(10, len(excluded_titles))
