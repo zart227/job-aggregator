@@ -51,10 +51,26 @@ def match_technologies(
     return matched, best_cat, best_weight
 
 
-def role_technology_text(job, config: dict[str, Any] | None = None) -> str:
-    from jobagg.role_relevance import role_match_text
+def match_all_categories(text: str, config: dict[str, Any] | None = None) -> set[str]:
+    config = config or load_config()
+    patterns = compile_keyword_patterns(config)
+    found: set[str] = set()
+    for cat, pats in patterns.items():
+        if any(p.search(text or "") for p in pats):
+            found.add(cat)
+    return found
 
-    return role_match_text(job, include_description_fallback=True)
+
+def role_technology_text(job, config: dict[str, Any] | None = None) -> str:
+    from jobagg.description import job_stack_text
+
+    return job_stack_text(job)
+
+
+def low_weight_categories(config: dict[str, Any] | None = None) -> set[str]:
+    config = config or load_config()
+    rf = config.get("role_filter") or {}
+    return set(rf.get("low_weight_gate_categories") or ["other_backend"])
 
 
 def candidate_stack_patterns(config: dict[str, Any] | None = None) -> list[re.Pattern]:

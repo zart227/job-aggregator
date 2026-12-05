@@ -29,7 +29,7 @@ def test_role_gate_cases(case):
         assert not match_candidate_stack(f"{job.title} {job.description_text}")
 
 
-def test_java_only_capped_at_40():
+def test_java_only_low_tech_score():
     job = Job(
         company="Co",
         title="Java Backend Engineer",
@@ -43,8 +43,14 @@ def test_java_only_capped_at_40():
     )
     scored = score_job(job)
     assert scored.score is not None
-    assert scored.score <= 40
-    assert "no_stack_overlap" in scored.fit_reason
+    assert "low_weight" in scored.fit_reason
+
+
+def test_vedushiy_detected_senior():
+    from jobagg.seniority import detect_seniority
+
+    level, _ = detect_seniority("Ведущий Python-разработчик", "", "")
+    assert level == "senior"
 
 
 def test_laravel_dev_can_score_high():

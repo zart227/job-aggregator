@@ -4,9 +4,14 @@ import re
 
 SENIOR_PATTERNS = [
     re.compile(r"\bsenior\b", re.I),
+    re.compile(r"\bsr\.\b", re.I),
+    re.compile(r"\bsr\s+(?:engineer|developer|software)", re.I),
     re.compile(r"\bstaff\b", re.I),
     re.compile(r"\bprincipal\b", re.I),
     re.compile(r"\blead\b", re.I),
+    re.compile(r"\bтимлид\b", re.I),
+    re.compile(r"\bведущ", re.I),
+    re.compile(r"\bстарш", re.I),
     re.compile(r"\bhead of\b", re.I),
     re.compile(r"\bdirector\b", re.I),
     re.compile(r"\bvice president\b", re.I),

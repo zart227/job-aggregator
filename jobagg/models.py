@@ -51,6 +51,7 @@ class Job:
     is_live: bool | None = None
     sources: list[str] = field(default_factory=list)
     source_ids: dict[str, str] = field(default_factory=dict)
+    source_type: str = "job_board"  # job_board | talent_marketplace
     expiry_date: str | None = None
 
     def to_dict(self) -> dict[str, Any]:

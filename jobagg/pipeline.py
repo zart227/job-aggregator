@@ -1,32 +1,42 @@
 from __future__ import annotations
 
+import random
 from collections import Counter
 from typing import Any
 
 from jobagg.config import load_config
+from jobagg.description import job_stack_text
 from jobagg.dedup import deduplicate_jobs
 from jobagg.enrich import enrich_job
 from jobagg.models import Job
 from jobagg.score import score_job
 from jobagg.sources.registry import build_collectors
 from jobagg.store import JobStore, default_db_path, is_expired, is_fresh_publish
-from jobagg.role_relevance import is_software_dev_role, role_match_text
-from jobagg.tech import match_candidate_stack, match_technologies_in_role_text
+from jobagg.role_relevance import is_software_dev_role
+from jobagg.tech import (
+    low_weight_categories,
+    match_all_categories,
+    match_candidate_stack,
+    match_technologies,
+)
 
 
-def filter_relevant(job: Job, config: dict[str, Any]) -> bool:
-    ok, _reason = is_software_dev_role(job, config)
+def filter_relevant(job: Job, config: dict[str, Any]) -> tuple[bool, str | None]:
+    ok, reason = is_software_dev_role(job, config)
     if not ok:
-        return False
-    stacks, cat, _ = match_technologies_in_role_text(job, config)
+        return False, reason
+    text = job_stack_text(job)
+    stacks, cat, _ = match_technologies(text, config)
     if not stacks:
-        return False
-    overlap = match_candidate_stack(role_match_text(job), config)
-    if not overlap:
-        return False
+        return False, "no_tech_in_body"
+    overlap = match_candidate_stack(text, config)
+    low = low_weight_categories(config)
+    all_cats = match_all_categories(text, config)
+    if not overlap and not low.intersection(all_cats):
+        return False, "no_profile_stack_overlap"
     job.stack = stacks
     job.tech_category = cat
-    return True
+    return True, None
 
 
 def run_collect(config_path: str | None = None, db_path: str | None = None) -> dict[str, Any]:
@@ -40,7 +50,9 @@ def run_collect(config_path: str | None = None, db_path: str | None = None) -> d
         "fetched": 0,
         "stored": 0,
         "filtered_out": 0,
+        "excluded_role_sample": [],
     }
+    excluded_titles: list[str] = []
     all_jobs: list[Job] = []
     try:
         for collector in collectors:
@@ -62,13 +74,20 @@ def run_collect(config_path: str | None = None, db_path: str | None = None) -> d
             if is_expired(job.expiry_date):
                 stats["filtered_out"] += 1
                 continue
-            if not filter_relevant(job, config):
+            rel, rel_reason = filter_relevant(job, config)
+            if not rel:
                 stats["filtered_out"] += 1
+                if rel_reason and not rel_reason.startswith("no_tech"):
+                    excluded_titles.append(job.title or "")
                 continue
             enrich_job(job, config, restriction_list=job.location_restrictions)
             score_job(job, config)
             store.upsert_job(job)
             stats["stored"] += 1
+        if excluded_titles:
+            stats["excluded_role_sample"] = random.sample(
+                excluded_titles, min(10, len(excluded_titles))
+            )
     finally:
         store.close()
     return stats

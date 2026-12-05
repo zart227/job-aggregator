@@ -39,6 +39,8 @@ storage:
 # Software-dev role gate (title + requirements; not company boilerplate alone)
 role_filter:
   no_stack_overlap_score_cap: 40
+  low_weight_gate_categories:
+    - other_backend
   include_title_patterns:
     - developer
     - engineer
@@ -98,6 +100,9 @@ role_filter:
     - ui designer
     - marketing
     - copywriter
+    - business consultant
+    - people analytics
+    - analytics specialist
     - member services
     - care specialist
     - interviewer(?!.*engineer)
@@ -245,7 +250,34 @@ employment_types:
     enabled: true
     weight: 0.85
 
+talent_marketplaces:
+  enabled: true
+  company_names:
+    - Lemon.io
+    - Proxify
+    - Toptal
+    - Arc.dev
+    - Turing
+    - Andela
+    - Crossover
+    - Gun.io
+  domains:
+    - lemon.io
+    - proxify.io
+    - toptal.com
+    - arc.dev
+    - turing.com
+    - andela.com
+    - crossover.com
+    - gun.io
+  url_patterns:
+    - proxify
+    - lemon\\.io
+    - toptal
+    - "arc\\.dev"
+
 seniority_levels:
+  senior_score_cap: 60
   target:
     - middle
     - middle+

@@ -4,6 +4,7 @@ import re
 from typing import Any
 
 from jobagg.config import load_config
+from jobagg.description import job_stack_text
 from jobagg.models import Job
 
 
@@ -23,12 +24,11 @@ def role_filter_config(config: dict[str, Any] | None = None) -> dict[str, Any]:
 
 
 def role_match_text(job: Job, include_description_fallback: bool = True) -> str:
-    """Title + requirements fields; avoid full boilerplate unless no structured fields."""
+    """Title + requirements; for scoring/tech prefer job_stack_text."""
+    if include_description_fallback:
+        return job_stack_text(job)
     parts = [job.title or "", job.key_requirements or "", job.responsibilities or ""]
-    text = " ".join(p.strip() for p in parts if p and p.strip())
-    if not text and include_description_fallback:
-        text = job.description_text or ""
-    return text
+    return " ".join(p.strip() for p in parts if p and p.strip())
 
 
 def is_software_dev_role(job: Job, config: dict[str, Any] | None = None) -> tuple[bool, str]:
@@ -46,9 +46,11 @@ def is_software_dev_role(job: Job, config: dict[str, Any] | None = None) -> tupl
 
     in_title = any(pat.search(title) for pat in include)
     in_reqs = any(pat.search(reqs) for pat in include) if reqs else False
+    body_head = job_stack_text(job)
+    in_body = any(pat.search(body_head) for pat in include) if body_head else False
 
-    if not in_title and not in_reqs:
-        return False, "no_dev_signal_in_title_or_requirements"
+    if not in_title and not in_reqs and not in_body:
+        return False, "no_dev_signal_in_title_or_body"
 
     for pat in exclude:
         if pat.search(reqs):
